@@ -18,6 +18,16 @@ Release/
 *.xcodeproj
 ipch/
 .vs/
+
+# WaifuGram specific
+build/
+*.log
+*.tmp
+.vscode/
+.idea/
+*.zip
+*.tar.gz
+waifugram-release/
 .vscode/
 .cache/
 compile_commands.json

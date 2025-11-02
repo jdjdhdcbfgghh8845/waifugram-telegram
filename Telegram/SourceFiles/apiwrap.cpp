@@ -89,6 +89,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/file_upload.h"
 #include "storage/storage_account.h"
 
+#include <QtCore/QRegularExpression>
+#include <QtCore/QTimer>
+
 namespace {
 
 // Save draft to the cloud with 1 sec extra delay.
@@ -3942,6 +3945,54 @@ void ApiWrap::sendMessage(
 		|| Api::SendDice(message)) {
 		return;
 	}
+	
+	// WaifuGram: Check for spam command .s "count" "text"
+	if (Core::App().settings().spamCommandEnabled()) {
+		const auto text = textWithTags.text.trimmed();
+		if (text.startsWith(".s ")) {
+			// Parse command: .s "count" "text"
+			static const QRegularExpression spamRegex(
+				R"(^\.s\s+"(\d+)"\s+"(.+)"$)",
+				QRegularExpression::DotMatchesEverythingOption);
+			const auto match = spamRegex.match(text);
+			
+			if (match.hasMatch()) {
+				const auto countStr = match.captured(1);
+				const auto spamText = match.captured(2);
+				bool ok = false;
+				const auto count = countStr.toInt(&ok);
+				const auto maxCount = Core::App().settings().spamCommandMaxCount();
+				
+				if (ok && count > 0 && count <= maxCount && !spamText.isEmpty()) {
+					// Send multiple messages
+					for (int i = 0; i < count; ++i) {
+						auto spamMessage = message;
+						spamMessage.textWithTags.text = spamText;
+						spamMessage.textWithTags.tags.clear();
+						
+						// Add small delay between messages to avoid rate limiting
+						if (i > 0) {
+							QTimer::singleShot(i * 100, [this, spamMessage = std::move(spamMessage)]() mutable {
+								sendMessage(std::move(spamMessage));
+							});
+						} else {
+							// Send first message immediately with modified text
+							message.textWithTags.text = spamText;
+							message.textWithTags.tags.clear();
+							// Continue with normal sending logic
+						}
+					}
+					if (count > 1) {
+						// If we're sending multiple messages, the first one continues below
+						// with the spam text, others are scheduled
+					}
+				} else {
+					// Invalid command format or count, send as normal message
+				}
+			}
+		}
+	}
+	
 	local().saveRecentSentHashtags(textWithTags.text);
 
 	auto sending = TextWithEntities();

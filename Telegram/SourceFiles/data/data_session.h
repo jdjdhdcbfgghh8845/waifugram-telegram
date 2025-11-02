@@ -518,6 +518,12 @@ public:
 		PeerId peerId,
 		const QVector<MTPint> &data);
 
+	// WaifuGram: Methods for deleted messages
+	void storeDeletedMessage(not_null<HistoryItem*> item);
+	[[nodiscard]] bool hasDeletedMessage(FullMsgId itemId) const;
+	[[nodiscard]] const DeletedMessageData* getDeletedMessage(FullMsgId itemId) const;
+	void clearDeletedMessages();
+
 	[[nodiscard]] MsgId nextLocalMessageId();
 	[[nodiscard]] HistoryItem *message(
 		PeerId peerId,
@@ -1264,6 +1270,18 @@ private:
 		NextToUpgradeGift> _nextForUpgradeGifts;
 
 	rpl::event_stream<RecentSelfForwards> _recentSelfForwards;
+
+	// WaifuGram: Storage for deleted messages
+	struct DeletedMessageData {
+		QString text;
+		QString authorName;
+		TimeId date = 0;
+		MsgId messageId = 0;
+		PeerId peerId = 0;
+		bool hasMedia = false;
+		QString mediaType;
+	};
+	base::flat_map<FullMsgId, DeletedMessageData> _deletedMessages;
 
 	rpl::lifetime _lifetime;
 

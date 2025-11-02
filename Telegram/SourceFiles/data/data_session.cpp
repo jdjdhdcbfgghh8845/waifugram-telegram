@@ -2811,6 +2811,12 @@ void Session::processMessagesDeleted(
 		const auto i = list ? list->find(messageId.v) : Messages::iterator();
 		if (list && i != list->end()) {
 			const auto history = i->second->history();
+			
+			// WaifuGram: Store deleted message if enabled
+			if (Core::App().settings().showDeletedMessages()) {
+				storeDeletedMessage(i->second);
+			}
+			
 			i->second->destroy();
 			if (!history->chatListMessageKnown()) {
 				historiesToCheck.emplace(history);
@@ -2829,6 +2835,12 @@ void Session::processNonChannelMessagesDeleted(const QVector<MTPint> &data) {
 	for (const auto &messageId : data) {
 		if (const auto item = nonChannelMessage(messageId.v)) {
 			const auto history = item->history();
+			
+			// WaifuGram: Store deleted message if enabled
+			if (Core::App().settings().showDeletedMessages()) {
+				storeDeletedMessage(item);
+			}
+			
 			item->destroy();
 			if (!history->chatListMessageKnown()) {
 				historiesToCheck.emplace(history);
@@ -5304,6 +5316,58 @@ void Session::clearLocalStorage() {
 	_cache->clear();
 	_bigFileCache->close();
 	_bigFileCache->clear();
+}
+
+// WaifuGram: Implementation of deleted messages methods
+void Session::storeDeletedMessage(not_null<HistoryItem*> item) {
+	const auto fullId = item->fullId();
+	
+	DeletedMessageData data;
+	data.text = item->originalText().text;
+	data.authorName = item->author()->name();
+	data.date = item->date();
+	data.messageId = item->id;
+	data.peerId = item->history()->peer->id;
+	
+	// Check if message has media
+	if (const auto media = item->media()) {
+		data.hasMedia = true;
+		if (media->photo()) {
+			data.mediaType = "photo";
+		} else if (media->document()) {
+			const auto document = media->document();
+			if (document->isVideoFile()) {
+				data.mediaType = "video";
+			} else if (document->isVoiceMessage()) {
+				data.mediaType = "voice";
+			} else if (document->isVideoMessage()) {
+				data.mediaType = "video_note";
+			} else if (document->sticker()) {
+				data.mediaType = "sticker";
+			} else if (document->isAnimation()) {
+				data.mediaType = "animation";
+			} else {
+				data.mediaType = "document";
+			}
+		} else {
+			data.mediaType = "unknown";
+		}
+	}
+	
+	_deletedMessages[fullId] = std::move(data);
+}
+
+bool Session::hasDeletedMessage(FullMsgId itemId) const {
+	return _deletedMessages.contains(itemId);
+}
+
+const Session::DeletedMessageData* Session::getDeletedMessage(FullMsgId itemId) const {
+	const auto it = _deletedMessages.find(itemId);
+	return (it != _deletedMessages.end()) ? &it->second : nullptr;
+}
+
+void Session::clearDeletedMessages() {
+	_deletedMessages.clear();
 }
 
 } // namespace Data

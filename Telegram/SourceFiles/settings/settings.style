@@ -118,6 +118,9 @@ settingsBusinessIconHours: icon {{ "settings/premium/business/business_hours", s
 settingsBusinessIconReplies: icon {{ "settings/premium/business/business_quick", settingsIconFg }};
 settingsBusinessIconGreeting: icon {{ "settings/premium/status", settingsIconFg }};
 settingsBusinessIconAway: icon {{ "settings/premium/business/business_away", settingsIconFg }};
+
+// WaifuGram icon
+settingsWaifuGramIcon: icon {{ "settings/premium/star", settingsIconFg }};
 settingsBusinessIconChatbots: icon {{ "settings/premium/business/business_chatbots", settingsIconFg }};
 settingsBusinessIconChatIntro: icon {{ "settings/premium/business/business_intro", settingsIconFg }};
 settingsBusinessIconChatLinks: icon {{ "settings/premium/business/business_links", settingsIconFg }};

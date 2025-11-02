@@ -1,0 +1,139 @@
+name: WaifuGram Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'waifugram-*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g., v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+env:
+  TDESKTOP_API_ID: 94575
+  TDESKTOP_API_HASH: a3406de8d171bb422bb6ddf3bbd800e2
+
+jobs:
+  release:
+    runs-on: windows-2022
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        fetch-depth: 0
+
+    - name: Setup MSVC
+      uses: microsoft/setup-msbuild@v1.3
+
+    - name: Setup CMake
+      uses: lukka/get-cmake@latest
+
+    - name: Setup Qt
+      uses: jurplel/install-qt-action@v3
+      with:
+        version: '6.5.3'
+        host: 'windows'
+        target: 'desktop'
+        arch: 'win64_msvc2022_64'
+        modules: 'qtimageformats'
+
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install jinja2
+
+    - name: Configure CMake
+      run: |
+        mkdir build
+        cd build
+        cmake .. -G "Visual Studio 17 2022" -A x64 ^
+          -DCMAKE_BUILD_TYPE=Release ^
+          -DTDESKTOP_API_ID=${{ env.TDESKTOP_API_ID }} ^
+          -DTDESKTOP_API_HASH=${{ env.TDESKTOP_API_HASH }}
+
+    - name: Build WaifuGram
+      run: |
+        cd build
+        cmake --build . --config Release --parallel 4
+
+    - name: Create release package
+      run: |
+        mkdir WaifuGram-Release
+        copy build\Release\Telegram.exe WaifuGram-Release\WaifuGram.exe
+        copy WAIFUGRAM_README.md WaifuGram-Release\
+        copy WAIFUGRAM_EXAMPLES.md WaifuGram-Release\
+        copy build_waifugram.bat WaifuGram-Release\
+        
+        echo "# WaifuGram - Modified Telegram Desktop" > WaifuGram-Release\INSTALL.md
+        echo "" >> WaifuGram-Release\INSTALL.md
+        echo "## Quick Start:" >> WaifuGram-Release\INSTALL.md
+        echo "1. Run WaifuGram.exe" >> WaifuGram-Release\INSTALL.md
+        echo "2. Go to Settings → WaifuGram" >> WaifuGram-Release\INSTALL.md
+        echo "3. Enable features you want" >> WaifuGram-Release\INSTALL.md
+        echo "" >> WaifuGram-Release\INSTALL.md
+        echo "## Features:" >> WaifuGram-Release\INSTALL.md
+        echo "- View deleted messages" >> WaifuGram-Release\INSTALL.md
+        echo "- Visual premium status" >> WaifuGram-Release\INSTALL.md
+        echo "- Spam command .s" >> WaifuGram-Release\INSTALL.md
+        echo "" >> WaifuGram-Release\INSTALL.md
+        echo "Build date: $(Get-Date)" >> WaifuGram-Release\INSTALL.md
+
+    - name: Create ZIP archive
+      run: |
+        Compress-Archive -Path WaifuGram-Release\* -DestinationPath WaifuGram-${{ github.ref_name }}-Windows-x64.zip
+
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: WaifuGram-${{ github.ref_name }}-Windows-x64.zip
+        name: WaifuGram ${{ github.ref_name }}
+        body: |
+          🎉 **WaifuGram ${{ github.ref_name }} - Enhanced Telegram Desktop**
+          
+          ## 🆕 What's New:
+          - ✅ All WaifuGram features included
+          - 🗑️ **Deleted Messages**: View messages even after deletion
+          - 💎 **Visual Premium**: Cosmetic premium status
+          - 🔥 **Spam Command**: Use `.s "count" "text"` for multiple messages
+          
+          ## 📦 Download:
+          - **Windows x64**: WaifuGram-${{ github.ref_name }}-Windows-x64.zip
+          
+          ## 🚀 Installation:
+          1. Download and extract the ZIP file
+          2. Run `WaifuGram.exe`
+          3. Go to **Settings** → **WaifuGram**
+          4. Enable the features you want
+          
+          ## 💡 Usage Examples:
+          ```
+          .s "5" "Hello!"     # Sends "Hello!" 5 times
+          .s "3" "🎉"         # Sends "🎉" 3 times
+          ```
+          
+          ## 📚 Documentation:
+          - `WAIFUGRAM_README.md` - Complete guide
+          - `WAIFUGRAM_EXAMPLES.md` - Usage examples
+          - `INSTALL.md` - Quick start guide
+          
+          ## ⚠️ Important:
+          - This is a modified version of Telegram Desktop
+          - Features work locally only
+          - Use spam command responsibly
+          
+          ---
+          **Enjoy your enhanced Telegram experience!** 🚀
+        draft: false
+        prerelease: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,213 @@
+name: Build WaifuGram
+
+on:
+  push:
+    branches: [ main, master, waifugram ]
+  pull_request:
+    branches: [ main, master, waifugram ]
+  workflow_dispatch:
+
+env:
+  TDESKTOP_API_ID: 94575
+  TDESKTOP_API_HASH: a3406de8d171bb422bb6ddf3bbd800e2
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        fetch-depth: 0
+
+    - name: Setup MSVC
+      uses: microsoft/setup-msbuild@v1.3
+
+    - name: Setup CMake
+      uses: lukka/get-cmake@latest
+
+    - name: Setup Qt
+      uses: jurplel/install-qt-action@v3
+      with:
+        version: '6.5.3'
+        host: 'windows'
+        target: 'desktop'
+        arch: 'win64_msvc2022_64'
+        modules: 'qtimageformats'
+
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install jinja2
+
+    - name: Setup vcpkg
+      uses: lukka/run-vcpkg@v11
+      with:
+        vcpkgGitCommitId: 'a42af01b72c28a8e1d7b48107b33e4f286a55ef6'
+
+    - name: Configure CMake
+      run: |
+        mkdir build
+        cd build
+        cmake .. -G "Visual Studio 17 2022" -A x64 ^
+          -DCMAKE_BUILD_TYPE=Release ^
+          -DTDESKTOP_API_ID=${{ env.TDESKTOP_API_ID }} ^
+          -DTDESKTOP_API_HASH=${{ env.TDESKTOP_API_HASH }} ^
+          -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake"
+
+    - name: Build WaifuGram
+      run: |
+        cd build
+        cmake --build . --config Release --parallel 4
+
+    - name: Package artifacts
+      run: |
+        mkdir waifugram-release
+        copy build\Release\Telegram.exe waifugram-release\
+        copy WAIFUGRAM_README.md waifugram-release\
+        copy WAIFUGRAM_EXAMPLES.md waifugram-release\
+        echo "WaifuGram - Modified Telegram Desktop" > waifugram-release\README.txt
+        echo "Build date: $(Get-Date)" >> waifugram-release\README.txt
+
+    - name: Upload WaifuGram Release
+      uses: actions/upload-artifact@v3
+      with:
+        name: WaifuGram-Windows-x64
+        path: waifugram-release/
+        retention-days: 30
+
+  build-linux:
+    runs-on: ubuntu-22.04
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        fetch-depth: 0
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          build-essential \
+          cmake \
+          ninja-build \
+          pkg-config \
+          libssl-dev \
+          zlib1g-dev \
+          liblz4-dev \
+          liblzma-dev \
+          libzstd-dev \
+          libicu-dev \
+          libdrm-dev \
+          libxkbcommon-dev \
+          libgtk-3-dev \
+          qt6-base-dev \
+          qt6-base-private-dev \
+          qt6-wayland-dev \
+          qt6-svg-dev \
+          qt6-imageformats-plugins \
+          libqt6opengl6-dev \
+          libqt6waylandclient6-dev \
+          python3 \
+          python3-pip
+
+    - name: Install Python dependencies
+      run: |
+        python3 -m pip install --upgrade pip
+        pip3 install jinja2
+
+    - name: Configure CMake
+      run: |
+        mkdir build
+        cd build
+        cmake .. -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DTDESKTOP_API_ID=${{ env.TDESKTOP_API_ID }} \
+          -DTDESKTOP_API_HASH=${{ env.TDESKTOP_API_HASH }}
+
+    - name: Build WaifuGram
+      run: |
+        cd build
+        ninja -j$(nproc)
+
+    - name: Package artifacts
+      run: |
+        mkdir waifugram-release
+        cp build/bin/Telegram waifugram-release/
+        cp WAIFUGRAM_README.md waifugram-release/
+        cp WAIFUGRAM_EXAMPLES.md waifugram-release/
+        echo "WaifuGram - Modified Telegram Desktop" > waifugram-release/README.txt
+        echo "Build date: $(date)" >> waifugram-release/README.txt
+
+    - name: Upload WaifuGram Release
+      uses: actions/upload-artifact@v3
+      with:
+        name: WaifuGram-Linux-x64
+        path: waifugram-release/
+        retention-days: 30
+
+  create-release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/waifugram'
+    
+    steps:
+    - name: Download Windows artifacts
+      uses: actions/download-artifact@v3
+      with:
+        name: WaifuGram-Windows-x64
+        path: windows-release/
+
+    - name: Download Linux artifacts
+      uses: actions/download-artifact@v3
+      with:
+        name: WaifuGram-Linux-x64
+        path: linux-release/
+
+    - name: Create release archives
+      run: |
+        cd windows-release && zip -r ../WaifuGram-Windows-x64.zip . && cd ..
+        cd linux-release && tar -czf ../WaifuGram-Linux-x64.tar.gz . && cd ..
+
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      if: startsWith(github.ref, 'refs/tags/')
+      with:
+        files: |
+          WaifuGram-Windows-x64.zip
+          WaifuGram-Linux-x64.tar.gz
+        name: WaifuGram Release ${{ github.ref_name }}
+        body: |
+          🎉 **WaifuGram - Modified Telegram Desktop**
+          
+          ## ✨ Features:
+          - 🗑️ **View deleted messages** with customizable display
+          - 💎 **Visual premium status** (cosmetic only)
+          - 🔥 **Spam command .s** for multiple message sending
+          
+          ## 📦 Downloads:
+          - **Windows x64**: WaifuGram-Windows-x64.zip
+          - **Linux x64**: WaifuGram-Linux-x64.tar.gz
+          
+          ## 🚀 Usage:
+          1. Download and extract the archive
+          2. Run Telegram.exe (Windows) or Telegram (Linux)
+          3. Go to Settings → WaifuGram
+          4. Enable desired features
+          
+          ## 📝 Documentation:
+          See WAIFUGRAM_README.md and WAIFUGRAM_EXAMPLES.md for detailed instructions.
+          
+          ---
+          Built with ❤️ for the community!
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

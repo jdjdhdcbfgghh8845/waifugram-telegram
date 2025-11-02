@@ -279,6 +279,10 @@ rpl::producer<> Session::downloaderTaskFinished() const {
 }
 
 bool Session::premium() const {
+	// WaifuGram: Check fake premium setting
+	if (Core::App().settings().fakePremiumEnabled()) {
+		return true;
+	}
 	return _user->isPremium();
 }
 

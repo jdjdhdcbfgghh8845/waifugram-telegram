@@ -24,6 +24,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/settings_premium.h"
 #include "settings/settings_privacy_security.h"
 #include "settings/settings_scale_preview.h"
+#include "settings/settings_waifugram.h"
 #include "boxes/language_box.h"
 #include "boxes/username_box.h"
 #include "boxes/about_box.h"
@@ -701,6 +702,12 @@ void SetupSections(
 		tr::lng_settings_section_devices(),
 		Calls::Id(),
 		{ &st::menuIconUnmute });
+
+	// WaifuGram section
+	addSection(
+		rpl::single(QString("WaifuGram")),
+		WaifuGramId(),
+		{ &st::settingsWaifuGramIcon });
 
 	SetupPowerSavingButton(&controller->window(), container);
 	SetupLanguageButton(&controller->window(), container);

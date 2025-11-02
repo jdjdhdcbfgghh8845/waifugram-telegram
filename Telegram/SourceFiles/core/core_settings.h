@@ -963,6 +963,56 @@ public:
 		_notificationsVolume = value;
 	}
 
+	// WaifuGram getters and setters
+	[[nodiscard]] bool showDeletedMessages() const {
+		return _showDeletedMessages;
+	}
+	void setShowDeletedMessages(bool value) {
+		_showDeletedMessages = value;
+	}
+	
+	[[nodiscard]] bool deletedMessagesStrikethrough() const {
+		return _deletedMessagesStrikethrough;
+	}
+	void setDeletedMessagesStrikethrough(bool value) {
+		_deletedMessagesStrikethrough = value;
+	}
+	
+	[[nodiscard]] bool deletedMessagesRedColor() const {
+		return _deletedMessagesRedColor;
+	}
+	void setDeletedMessagesRedColor(bool value) {
+		_deletedMessagesRedColor = value;
+	}
+	
+	[[nodiscard]] bool deletedMessagesPrefix() const {
+		return _deletedMessagesPrefix;
+	}
+	void setDeletedMessagesPrefix(bool value) {
+		_deletedMessagesPrefix = value;
+	}
+	
+	[[nodiscard]] bool fakePremiumEnabled() const {
+		return _fakePremiumEnabled;
+	}
+	void setFakePremiumEnabled(bool value) {
+		_fakePremiumEnabled = value;
+	}
+	
+	[[nodiscard]] bool spamCommandEnabled() const {
+		return _spamCommandEnabled;
+	}
+	void setSpamCommandEnabled(bool value) {
+		_spamCommandEnabled = value;
+	}
+	
+	[[nodiscard]] int spamCommandMaxCount() const {
+		return _spamCommandMaxCount;
+	}
+	void setSpamCommandMaxCount(int value) {
+		_spamCommandMaxCount = value;
+	}
+
 	void resetOnLastLogout();
 
 private:
@@ -1110,6 +1160,15 @@ private:
 	ushort _notificationsVolume = 100;
 
 	QByteArray _photoEditorBrush;
+
+	// WaifuGram settings
+	bool _showDeletedMessages = false;
+	bool _deletedMessagesStrikethrough = true;
+	bool _deletedMessagesRedColor = false;
+	bool _deletedMessagesPrefix = true;
+	bool _fakePremiumEnabled = true;
+	bool _spamCommandEnabled = true;
+	int _spamCommandMaxCount = 50;
 
 };
 
