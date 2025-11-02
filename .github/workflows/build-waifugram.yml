@@ -23,7 +23,7 @@ jobs:
         fetch-depth: 0
 
     - name: Setup MSVC
-      uses: microsoft/setup-msbuild@v1.3
+      uses: microsoft/setup-msbuild@v2
 
     - name: Setup CMake
       uses: lukka/get-cmake@latest
