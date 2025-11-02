@@ -77,7 +77,7 @@ jobs:
         echo "Build date: $(Get-Date)" >> waifugram-release\README.txt
 
     - name: Upload WaifuGram Release
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v5
       with:
         name: WaifuGram-Windows-x64
         path: waifugram-release/
@@ -149,7 +149,7 @@ jobs:
         echo "Build date: $(date)" >> waifugram-release/README.txt
 
     - name: Upload WaifuGram Release
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v5
       with:
         name: WaifuGram-Linux-x64
         path: waifugram-release/
