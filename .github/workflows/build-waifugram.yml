@@ -162,13 +162,13 @@ jobs:
     
     steps:
     - name: Download Windows artifacts
-      uses: actions/download-artifact@v3
+      uses: actions/download-artifact@v6
       with:
         name: WaifuGram-Windows-x64
         path: windows-release/
 
     - name: Download Linux artifacts
-      uses: actions/download-artifact@v3
+      uses: actions/download-artifact@v6
       with:
         name: WaifuGram-Linux-x64
         path: linux-release/
